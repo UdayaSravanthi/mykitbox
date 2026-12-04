@@ -1,6 +1,6 @@
 # MyKitBox
 
-Practical tools for business analysts in banking.
+Practical tools for business analysts.
 
 ## Before you publish
 
