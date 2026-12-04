@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>What actually happens inside a RAG pipeline · MyKitBox</title>
+<meta name="description" content="Everyone talks about RAG. Few explain what happens inside it. Here is the simple version, and how it is changing in 2026.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='10' width='26' height='19' rx='4' fill='%230b5e3c'/%3E%3Cpath d='M11 10V7a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v3' fill='none' stroke='%2300a862' stroke-width='3'/%3E%3Crect x='3' y='16' width='26' height='3' fill='%2300a862'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<nav class="nav"><div class="in">
+  <a class="logo" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="10" width="26" height="19" rx="4" fill="#0b5e3c"/><path d="M11 10V7a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v3" fill="none" stroke="#00a862" stroke-width="3"/><rect x="3" y="16" width="26" height="3" fill="#00a862"/></svg>MyKitBox</a>
+  <div class="links"><a href="../index.html#tools">Tools</a><a href="../index.html#writing">Writing</a><a href="../index.html#about">About</a><a href="../index.html#contact">Contact</a></div>
+</div></nav>
+<main class="band"><article class="article">
+<a class="back" href="../index.html#writing">← All writing</a>
+<p class="k" style="margin-top:28px">AI · Explainer</p>
+<h1>What actually happens inside a RAG pipeline</h1>
+<p class="dek">Everyone talks about RAG. Few explain what happens inside it. Here is the simple version, and how it is changing in 2026.</p>
+
+<h2>What is a RAG pipeline?</h2>
+<p>RAG stands for retrieval-augmented generation. The AI first looks things up in your documents, then writes the answer. It has two halves.</p>
+<h2>Part A: Preparation, done ahead of time</h2>
+<div class="flow"><div><b>Collect</b>PDFs, policies, FAQs, wiki pages</div><div><b>Chunk</b>Split them into small passages</div><div><b>Embed</b>Turn each chunk into numbers that capture its meaning</div><div><b>Store</b>Save them in a vector database</div></div>
+<h2>Part B: Answering, every time a user asks</h2>
+<div class="flow"><div><b>Embed</b>Turn the question into numbers the same way</div><div><b>Retrieve</b>Find the closest chunks, usually the top 3–10</div><div><b>Augment</b>Add those chunks to the prompt</div><div><b>Generate</b>Write the answer, often with citations</div></div>
+<p>That is classic RAG. Here is what has changed.</p>
+
+<h2>1. From pipeline to loop</h2>
+<p>Old RAG: question, search once, answer. In agentic RAG, the agent decides:</p>
+<ul><li>whether it needs to search at all</li><li>what to search for</li><li>whether the results are good enough</li><li>whether to refine the query and search again</li></ul>
+<p>Google, AWS and others now ship this as a built-in capability, not a custom experiment.</p>
+<h2>2. Retrieval depth is a design choice</h2>
+<p>Simple question? One search. Complex comparison? Let the agent plan. Agentic RAG can cost 5–20x more per query, so most teams run both and route by question complexity.</p>
+<h2>3. Graphs for connected questions</h2>
+<p>Vector search finds similar text. It struggles when the answer depends on relationships between facts. GraphRAG fills that gap by following the links between entities, which helps with multi-hop questions.</p>
+<h2>4. Security is now a RAG problem</h2>
+<p>A recent study found that just five targeted documents per query could cut classical retrievers' ranking scores by 40–61%. If anyone can write to your knowledge base, they can steer what your AI retrieves.</p>
+<h2>5. Evaluation is no longer optional</h2>
+<p>Teams now measure retrieval quality and answer quality separately (RAGAS is the common choice). If you don't know which one failed, you can't fix it.</p>
+<div class="take">Think of RAG less as a feature and more as how your AI agent researches. The model reasons. Retrieval keeps it grounded.</div>
+<p>Where are you on this journey: classic RAG, agentic RAG, or still deciding?</p>
+
+<p style="margin-top:40px"><a class="back" href="../index.html#writing">← Back to all writing</a></p>
+</article></main>
+<footer class="band" style="padding-block:28px;border-top:1px solid var(--line)"><div class="wrap in">
+  <span>© 2026 MyKitBox</span>
+  <span>Opinions are my own and not affiliated with any employer.</span>
+</div></footer>
+</body>
+</html>

@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Requirement Quality Checker</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool for banking BAs
+   IDEA a reviewer's marked-up story card: score stamp, INVEST meter, red-pen notes
+   PICTURE the live score band + six INVEST bars + the story with vague words marked
+   COLOUR white ground, ink #0b0b10, signal green leads; amber and red only for findings
+   TYPE Space Grotesk 500/700 + Inter
+   LAYOUT laptop: input left, score and bars right, findings and controls below; phone: title, input, score (sticky), findings */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#07130d);--ink:light-dark(#0b0b10,#e8f5ee);--mut:light-dark(#4d5a55,#9db5a8);--line:light-dark(#dde5e1,#1f3a2c);--panel:light-dark(#f6faf8,#0c1d15);--green:light-dark(#00a862,#2fd18b);--mist:light-dark(#eafaf2,#0f2a1d);--amber:light-dark(#a86d00,#f0b43c);--amberbg:light-dark(#fff3d6,#2b2310);--red:light-dark(#c4301d,#ff7a66);--redbg:light-dark(#fdebe8,#321613);--onband:#ffffff}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,4.4vw,48px);font-weight:700}
+h2{font-size:22px;font-weight:700;margin-bottom:12px}
+h3{font-size:16px;font-weight:500;margin:20px 0 10px}
+.top{padding-bottom:12px}
+.lead{color:var(--mut);max-width:62ch;margin:10px 0 18px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.presets span{color:var(--mut);font-size:14px;margin-right:4px}
+button{font:500 15px/1 Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--green)}
+button:focus-visible,textarea:focus-visible{outline:3px solid color-mix(in srgb,var(--green) 45%,transparent);outline-offset:2px}
+button.primary{background:var(--green);border-color:var(--green);color:#fff}
+button[aria-pressed=true]{background:var(--mist);border-color:var(--green)}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:start}
+.grid2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;margin-top:36px;align-items:start}
+label{display:block;font-weight:600;margin-bottom:8px}
+textarea{width:100%;min-height:340px;font:16px/1.55 Inter,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.note{font-size:13px;color:var(--mut)}
+.scoreband{display:flex;gap:18px;align-items:center;background:var(--green);color:var(--onband);border-radius:12px;padding:20px 22px;transition:background .3s}
+.scoreband.warn{background:#b77900}
+.scoreband.fail{background:#c4301d}
+.scoreband.empty{background:var(--panel);color:var(--mut);border:1px dashed var(--line)}
+.num{font:700 clamp(56px,7vw,76px)/1 "Space Grotesk",sans-serif;letter-spacing:-.03em;white-space:nowrap}
+.num small{font-size:22px;opacity:.8}
+#grade{font:700 22px/1.15 "Space Grotesk",sans-serif}
+#gradeNote{font-size:14px;opacity:.92;margin-top:4px}
+.bar{display:grid;grid-template-columns:28px minmax(0,1fr) 42px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.bar b{font:700 18px "Space Grotesk",sans-serif;color:var(--green)}
+.bar .nm{font-size:14px;font-weight:600}
+.bar .ds{font-size:13px;color:var(--mut)}
+.track{height:8px;background:var(--mist);border-radius:4px;margin-top:5px;overflow:hidden}
+.fill{height:100%;background:var(--green);border-radius:4px;transition:width .35s}
+.fill.warn{background:var(--amber)}.fill.fail{background:var(--red)}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+ol,ul{list-style:none;padding:0;margin:0}
+.f{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.tag{font-size:12px;font-weight:600;padding:3px 8px;border-radius:5px;white-space:nowrap;height:fit-content}
+.tag.fail{background:var(--redbg);color:var(--red)}.tag.warn{background:var(--amberbg);color:var(--amber)}.tag.pass{background:var(--mist);color:var(--green)}
+.f p{margin:0}.f .fix{color:var(--mut);font-size:14px;margin-top:3px}
+.f .area{font-weight:600}
+.marked{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+mark{background:var(--amberbg);color:var(--amber);border-bottom:2px solid var(--amber);padding:0 2px;border-radius:2px}
+.empty-msg{color:var(--mut);padding:12px 0}
+#ai{margin-top:36px;border-top:2px solid var(--ink);padding-top:24px}
+#aiOut{white-space:pre-wrap;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin-top:14px;min-height:60px;overflow-wrap:anywhere}
+.method{background:var(--mist);margin-top:44px}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
+.cols p{margin:0;font-size:15px;color:var(--mut)}
+.cols h3{margin-top:0}
+@media(max-width:860px){.grid,.grid2{grid-template-columns:minmax(0,1fr)}.cols{grid-template-columns:minmax(0,1fr)}textarea{min-height:240px}.result{position:sticky;top:env(safe-area-inset-top,0px);z-index:2;background:var(--bg);padding-block:8px}.result .bars-wrap{display:none}.scoreband{padding:12px 16px}.num{font-size:44px}}
+@media(prefers-reduced-motion:reduce){.fill,.scoreband{transition:none}}
+</style>
+</head><body>
+<div style="position:relative;z-index:30;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px max(5vw,16px);border-bottom:1px solid rgba(127,127,127,.25);font:600 14px Inter,system-ui,sans-serif"><a href="../index.html" style="color:#00a862;text-decoration:none">← MyKitBox</a><a href="../index.html#tools" style="color:inherit;opacity:.7;text-decoration:none">All tools</a></div>
+
+
+<header class="band top"><div class="wrap">
+  <h1>Requirement Quality Checker</h1>
+  <p class="lead">Paste a user story with its acceptance criteria. It is scored against INVEST, checked for vague words and missing edge cases, and reviewed for the controls a banking story usually needs.</p>
+  <div class="presets"><span>Try a sample:</span>
+    <button type="button" data-p="0">Weak story</button>
+    <button type="button" data-p="1">IMPS transfer</button>
+    <button type="button" data-p="2">NEFT limit change</button>
+  </div>
+</div></header>
+
+<main class="band" style="padding-top:12px"><div class="wrap">
+  <div class="grid">
+    <section>
+      <label for="story">User story and acceptance criteria</label>
+      <textarea id="story" spellcheck="true" placeholder="As a retail customer, I want … so that …&#10;&#10;Acceptance criteria:&#10;Given … When … Then …"></textarea>
+      <div class="row">
+        <button type="button" id="copy" class="primary">Copy report</button>
+        <button type="button" id="clear">Clear</button>
+        <span class="note" id="copyMsg" role="status"></span>
+      </div>
+      <p class="note">The checks run in your browser as you type. Nothing is stored or sent.</p>
+    </section>
+    <section class="result" aria-live="polite">
+      <div class="scoreband empty" id="scoreband">
+        <div class="num" id="score">–</div>
+        <div><div id="grade">Waiting for a story</div><div id="gradeNote">Paste one or pick a sample.</div></div>
+      </div>
+      <div class="bars-wrap"><h3>INVEST breakdown</h3><div id="bars"></div></div>
+    </section>
+  </div>
+
+  <div class="grid2">
+    <section><h2>What to fix</h2><ol id="findings"><li class="empty-msg">Findings appear here.</li></ol></section>
+    <section>
+      <h2>Banking controls</h2>
+      <p class="note" id="bankNote" style="margin:0 0 6px">Checked only when the story touches payments, accounts, customer data or staff actions.</p>
+      <ul id="bank"></ul>
+      <h3>Your story, with vague words marked</h3>
+      <div class="marked" id="marked"></div>
+    </section>
+  </div>
+
+  <section id="ai" hidden>
+    <h2>Ask Claude for a rewrite</h2>
+    <p class="note" style="margin:0">Sends your story and the findings above to Claude. You get a sharper story, Given/When/Then criteria, missing scenarios and questions for the product owner.</p>
+    <div class="row"><button type="button" id="aiBtn" class="primary">Rewrite with Claude</button><button type="button" id="aiStop" hidden>Stop</button></div>
+    <div id="aiOut" hidden></div>
+  </section>
+</div></main>
+
+<footer class="band method"><div class="wrap cols">
+  <div><h3>Method</h3><p>Keyword and pattern rules. INVEST scores (Independent, Negotiable, Valuable, Estimable, Small, Testable) are averaged, and each missing banking control that applies takes 5 points off. 80+ is ready for refinement, 60–79 needs work, below 60 is not ready.</p></div>
+  <div><h3>Sources</h3><p>INVEST criteria (Bill Wake, 2003). Given/When/Then from Gherkin and BDD practice. Banking controls reflect common practice in Indian retail banking: maker-checker, audit trails, transaction alerts, authentication and the DPDP Act, 2023.</p></div>
+  <div><h3>Limits</h3><p>It matches words, not meaning, so a story can pass and still be wrong. It doesn't know your bank's policies. It isn't compliance or legal advice. Use it before refinement, not instead of it.</p></div>
+</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SAMPLES=[
+"As a user, I want to transfer money quickly and easily so that it is convenient.\n\nAcceptance criteria:\n- Transfer should be fast\n- The screen should be user-friendly\n- Show proper error messages etc.",
+"As a retail customer, I want to add a new beneficiary and transfer funds via IMPS from the mobile app so that I can pay family members without visiting a branch.\n\nAcceptance criteria:\nGiven I am logged in to the mobile app\nWhen I add a beneficiary with a valid account number and IFSC\nThen the beneficiary is saved and shown in my payee list\nGiven a saved beneficiary\nWhen I enter an amount and confirm\nThen the amount is debited and credited instantly",
+"As a branch operations maker, I want to raise a request to increase a customer's daily NEFT limit so that high-value customers can make larger transfers without visiting the branch.\n\nAcceptance criteria:\nGiven a customer with completed KYC\nWhen the maker submits a new daily limit up to ₹10,00,000 with a reason\nThen the request goes to a checker for approval and the old limit stays active\nGiven a pending request\nWhen the checker approves it\nThen the new limit is active within 5 minutes and the customer gets an SMS and email alert\nGiven a pending request\nWhen the checker rejects it\nThen the maker sees the rejection reason and the limit is unchanged\nGiven any approve or reject action\nWhen it is saved\nThen an audit log records user ID, timestamp, old limit and new limit\nGiven the request screen\nWhen customer details are shown\nThen the account number is masked except the last 4 digits"
+];
+const VAGUE=['fast','quick','quickly','easy','easily','user-friendly','user friendly','simple','simply','efficient','efficiently','appropriate','appropriately','etc','and/or','as needed','as required','flexible','robust','seamless','seamlessly','intuitive','minimal','optimal','adequate','approximately','tbd','tbc','some','several','various','normal','proper','properly','better','best','securely','real-time','real time','asap','immediately','instantly','convenient'];
+const VRE=new RegExp('\\b('+VAGUE.map(w=>w.replace(/[.*+?^${}()|[\]\\/]/g,'\\$&')).join('|')+')\\b','gi');
+const PERF=/\b(fast|quick|quickly|instantly|immediately|real[- ]time|asap)\b/i;
+const MEASURE=/\d+\s*(ms|milliseconds?|sec|seconds?|s\b|mins?|minutes?|hours?|hrs?)/i;
+const NEG=/invalid|error|fail|insufficient|time ?out|declin|reject|exceed|not allowed|blocked|incorrect|wrong|expired|unavailable|cannot|can't|unable/i;
+const STAFF=/branch|\bops\b|operations|maker|checker|officer|admin|staff|teller|manager|back.?office|analyst|agent/i;
+const PAY=/transfer|payment|\bpay\b|upi|neft|rtgs|imps|withdraw|debit/i;
+const BANK=[
+ {name:'Customer authentication',trig:(t,staff)=>!staff&&PAY.test(t),has:/otp|2fa|mfa|authenticat|\bm?pin\b|biometric|step-up/i,fix:'Add an AC for OTP, MPIN or step-up authentication before the customer confirms.'},
+ {name:'Transaction limits',trig:t=>PAY.test(t),has:/limit|threshold|maximum|\bcap\b|ceiling/i,fix:'State per-transaction and daily limits, and what the customer sees when one is exceeded.'},
+ {name:'Timeout and duplicate handling',trig:(t,staff)=>!staff&&PAY.test(t),has:/duplicate|idempot|retry|time ?out|reversal|double|pending status/i,fix:'Cover a timeout or retry: the customer must never be debited twice, and a failed debit is reversed.'},
+ {name:'Audit trail',trig:t=>/account|loan|transfer|payment|limit|kyc|customer|card|beneficiar|approv|update|change/i.test(t),has:/audit|\b(event|activity|transaction|action) log|\blogs\b|trail|history/i,fix:'Add an AC that every action is logged with user ID, timestamp, and old and new values.'},
+ {name:'Maker-checker approval',trig:(t,staff)=>staff||/override|waive|reverse|master data|configur/i.test(t),has:/maker|checker|approv|authori[sz]/i,fix:'Staff changes need a second person to approve. Say who approves and what happens on rejection.'},
+ {name:'Data privacy and consent',trig:t=>/customer|\bpan\b|aadhaar|kyc|mobile number|address|email id|personal|statement|account number/i.test(t),has:/consent|mask|dpdp|privacy|\bpii\b|encrypt/i,fix:'Say how personal data is masked on screen and in logs, and where consent is captured (DPDP Act).'},
+ {name:'Customer alert',trig:t=>/transfer|payment|debit|credit|card|password|mobile number|beneficiar|limit/i.test(t),has:/\bsms\b|email|notif|alert|push/i,fix:'Add an AC for the SMS or email alert the customer gets after the action.'}
+];
+const INV=[['I','Independent','No hidden dependencies'],['N','Negotiable','Says what, not how'],['V','Valuable','Role, goal and benefit'],['E','Estimable','Clear enough to size'],['S','Small','Fits in a sprint'],['T','Testable','Criteria you can pass or fail']];
+const clamp=v=>Math.max(0,Math.min(100,Math.round(v)));
+const lvl=v=>v>=80?'pass':v>=60?'warn':'fail';
+
+function analyse(raw){
+  const text=raw.trim(); if(!text) return null;
+  const F=[];const add=(sev,area,msg,fix)=>F.push({sev,area,msg,fix:fix||''});
+  const ai=text.search(/acceptance criteria|\n\s*given\b/i);
+  const story=ai>0?text.slice(0,ai):text, acs=ai>0?text.slice(ai):'';
+  const lines=acs.split('\n').map(s=>s.trim()).filter(l=>l&&!/^acceptance criteria:?$/i.test(l));
+  const givens=lines.filter(l=>/^given\b/i.test(l)).length;
+  const gwt=givens>0&&lines.some(l=>/^then\b/i.test(l));
+  const acN=gwt?givens:lines.length;
+  const role=(story.match(/\bas an?\s+([^,\n]+?)(?:,|\s+i\s)/i)||[])[1];
+  const want=(story.match(/\bi\s+(?:want|need|would like)\s+(?:to\s+)?([\s\S]+?)(?:,?\s*so\s+that\b|$)/i)||[])[1];
+  const so=(story.match(/\bso\s+that\s+([\s\S]+?)\.?\s*$/i)||[])[1];
+  const staff=STAFF.test(role||'');
+  const hits={};(text.match(VRE)||[]).forEach(w=>{w=w.toLowerCase();hits[w]=(hits[w]||0)+1});
+  const vN=Object.values(hits).reduce((a,b)=>a+b,0);
+  const s={};
+  // Valuable
+  s.V=(role?30:0)+(want?30:0)+(so?(so.split(/\s+/).length>3?40:20):0);
+  if(!role||!want) add('fail','Story format','The "As a … I want … so that …" structure is incomplete.','Write it as: As a [specific role], I want [goal] so that [business benefit].');
+  else if(/^(an?\s+)?(user|customer|person|someone)$/i.test(role.trim())) {s.V-=15;add('warn','Role','"'+role.trim()+'" is too generic.','Name the real role: retail customer, NRI customer, branch ops maker, credit officer.');}
+  if(!so) add('fail','Business value','There is no "so that" clause, so the benefit is unclear.','Add why it matters: fewer branch visits, faster TAT, lower fraud loss, a compliance deadline.');
+  else if(so.split(/\s+/).length<=3||/convenient|easy|better/i.test(so)) {s.V=Math.min(s.V,70);add('warn','Business value','The benefit "'+so.trim()+'" is vague.','Tie it to a measurable outcome a product owner can prioritise.');}
+  // Independent
+  s.I=/depends on|dependent on|after story|blocked by|once .+ is (done|built|live)|prerequisite/i.test(text)?50:100;
+  if(s.I<100) add('warn','Dependency','The story depends on other work.','Split it or note the dependency in the backlog so it can be sequenced.');
+  // Negotiable
+  const sol=(story.match(/\b(button|dropdown|drop-down|checkbox|radio button|popup|pop-up|textbox|table|column|database|sql|api|stored procedure|microservice)\b/gi)||[]);
+  s.N=clamp(100-25*sol.length);
+  if(sol.length) add('warn','Solution detail','The story names a design choice ('+[...new Set(sol.map(x=>x.toLowerCase()))].join(', ')+').','Keep the story on the need; put UI or tech details in the AC or design notes.');
+  // Estimable
+  s.E=clamp(100-12*vN-(/\b(tbd|tbc)\b/i.test(text)?40:0));
+  if(vN) add(vN>2?'fail':'warn','Vague words',vN+' vague word'+(vN>1?'s':'')+': '+Object.keys(hits).join(', ')+'.','Replace each with a number, a rule or a named example. "Fast" becomes "within 3 seconds".');
+  // Small
+  const sw=story.split(/\s+/).length;s.S=100;
+  if(sw>60){s.S-=30;add('warn','Size','The story statement is '+sw+' words.','Aim for one sentence under 40 words.');}
+  if(acN>8){s.S-=30;add('warn','Size',acN+' scenarios is a lot for one story.','Split by flow, channel or customer type.');}
+  if(want&&/\sand\s/i.test(want)){s.S-=25;add('warn','Size','The goal does two things ("… and …").','Consider one story per goal, for example "add beneficiary" and "transfer funds".');}
+  s.S=clamp(s.S);
+  // Testable
+  if(!lines.length){s.T=0;add('fail','Acceptance criteria','No acceptance criteria found.','Add Given/When/Then scenarios for the main path and at least one failure path.');}
+  else{
+    s.T=50;
+    if(gwt)s.T+=25;else add('warn','Acceptance criteria','The criteria are not in Given/When/Then form.','Given/When/Then makes each criterion a test case QA can run.');
+    if(NEG.test(acs))s.T+=25;else add('fail','Negative paths','Only the happy path is covered.','Add scenarios for invalid input, insufficient balance, a timeout or a rejection.');
+    if(PERF.test(text)&&!MEASURE.test(text)){s.T-=20;add('warn','Measurability','A speed is promised without a number.','Give a target: "credited within 10 seconds for 95% of transactions".');}
+    s.T=clamp(s.T);
+  }
+  // Banking
+  const bank=BANK.filter(b=>b.trig(text,staff)).map(b=>({...b,ok:b.has.test(text)}));
+  const miss=bank.filter(b=>!b.ok).length;
+  const base=INV.reduce((a,[k])=>a+s[k],0)/6;
+  const score=clamp(base-5*miss);
+  if(!F.some(f=>f.sev!=='pass')) add('pass','Structure','Format, value and criteria look solid.','');
+  if(gwt&&NEG.test(acs)) add('pass','Testability','Given/When/Then with failure paths covered.','');
+  if(!vN) add('pass','Clarity','No vague words found.','');
+  const ord={fail:0,warn:1,pass:2};F.sort((a,b)=>ord[a.sev]-ord[b.sev]);
+  return {score,s,F,bank,hits,text};
+}
+
+function render(){
+  const r=analyse($('story').value);
+  const sb=$('scoreband');
+  if(!r){sb.className='scoreband empty';$('score').textContent='–';$('grade').textContent='Waiting for a story';$('gradeNote').textContent='Paste one or pick a sample.';
+    $('bars').innerHTML=INV.map(([k,n,d])=>`<div class="bar"><b>${k}</b><div><div class="nm">${n}</div><div class="ds">${d}</div><div class="track"><div class="fill" style="width:0"></div></div></div><span class="v">–</span></div>`).join('');
+    $('findings').innerHTML='<li class="empty-msg">Findings appear here.</li>';$('bank').innerHTML='';$('marked').textContent='';return;}
+  const L=lvl(r.score);
+  sb.className='scoreband'+(L==='pass'?'':' '+L);
+  $('score').innerHTML=r.score+'<small>/100</small>';
+  $('grade').textContent=L==='pass'?'Ready for refinement':L==='warn'?'Needs work':'Not ready';
+  const nf=r.F.filter(f=>f.sev==='fail').length,nw=r.F.filter(f=>f.sev==='warn').length,nb=r.bank.filter(b=>!b.ok).length;
+  $('gradeNote').textContent=`${nf} must-fix, ${nw} to improve, ${nb} banking control${nb===1?'':'s'} missing`;
+  $('bars').innerHTML=INV.map(([k,n,d])=>{const v=r.s[k];return `<div class="bar"><b>${k}</b><div><div class="nm">${n}</div><div class="ds">${d}</div><div class="track"><div class="fill ${lvl(v)}" style="width:${v}%"></div></div></div><span class="v">${v}</span></div>`}).join('');
+  const lab={fail:'Must fix',warn:'Improve',pass:'Good'};
+  $('findings').innerHTML=r.F.map(f=>`<li class="f"><span class="tag ${f.sev}">${lab[f.sev]}</span><div><p><span class="area">${esc(f.area)}.</span> ${esc(f.msg)}</p>${f.fix?`<p class="fix">${esc(f.fix)}</p>`:''}</div></li>`).join('');
+  $('bankNote').textContent=r.bank.length?`${r.bank.length} control${r.bank.length>1?'s':''} apply to this story.`:'No banking controls triggered. The story doesn\'t mention payments, accounts, customer data or staff actions.';
+  $('bank').innerHTML=r.bank.map(b=>`<li class="f"><span class="tag ${b.ok?'pass':'fail'}">${b.ok?'Covered':'Missing'}</span><div><p class="area">${esc(b.name)}</p>${b.ok?'':`<p class="fix">${esc(b.fix)}</p>`}</div></li>`).join('');
+  $('marked').innerHTML=esc(r.text).replace(VRE,'<mark>$1</mark>');
+  window.__last=r;
+}
+
+function report(r){
+  const lines=['Requirement Quality Check: '+r.score+'/100','INVEST: '+INV.map(([k])=>k+' '+r.s[k]).join(' · '),'','Findings:'];
+  r.F.forEach(f=>lines.push(`- [${f.sev.toUpperCase()}] ${f.area}: ${f.msg}${f.fix?' Fix: '+f.fix:''}`));
+  if(r.bank.length){lines.push('','Banking controls:');r.bank.forEach(b=>lines.push(`- ${b.ok?'Covered':'MISSING'}: ${b.name}${b.ok?'':' ('+b.fix+')'}`));}
+  return lines.join('\n');
+}
+
+let tmr;
+$('story').addEventListener('input',()=>{clearTimeout(tmr);tmr=setTimeout(()=>{render();document.querySelectorAll('[data-p]').forEach(b=>b.setAttribute('aria-pressed','false'))},180)});
+document.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>{$('story').value=SAMPLES[+b.dataset.p];document.querySelectorAll('[data-p]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render()}));
+$('clear').addEventListener('click',()=>{$('story').value='';render();$('story').focus()});
+$('copy').addEventListener('click',async()=>{const r=analyse($('story').value);if(!r){$('copyMsg').textContent='Nothing to copy yet.';return}
+  try{await navigator.clipboard.writeText(report(r));$('copyMsg').textContent='Report copied.'}catch(e){$('copyMsg').textContent='Copy is blocked here. Select the findings and copy them by hand.'}});
+
+// Optional AI rewrite: only when Claude is available to this page
+let sample=null,ctl=null;
+(async()=>{try{if(window.claude&&window.claude.use)sample=await window.claude.use('sample')}catch(e){}if(sample)$('ai').hidden=false})();
+$('aiBtn').addEventListener('click',async()=>{
+  const r=analyse($('story').value);const out=$('aiOut');out.hidden=false;
+  if(!r){out.textContent='Add a story first.';return}
+  if(ctl)ctl.abort();ctl=new AbortController();$('aiStop').hidden=false;$('aiBtn').disabled=true;out.textContent='Thinking…';
+  const prompt=`You are a senior business analyst in Indian retail banking reviewing a user story before backlog refinement.\n\nSTORY:\n${r.text}\n\nAUTOMATED FINDINGS:\n${report(r)}\n\nReply in plain text (no markdown symbols like # or **), with exactly these four headings on their own lines:\nRewritten story\nAcceptance criteria\nMissing scenarios\nQuestions for the product owner\n\nRules: one-sentence story in "As a / I want / so that" form with a specific role and measurable benefit. Acceptance criteria as numbered Given/When/Then scenarios, including failure paths and any missing banking controls from the findings. Replace vague words with numbers; where you had to assume a number, mark it "(assumed)". Keep the whole answer under 350 words.`;
+  try{await sample(prompt,{signal:ctl.signal,modelTier:'default',onText:({text})=>{out.textContent=text}})}
+  catch(e){if(e&&e.code==='not_granted'){$('ai').hidden=true}else if(e&&e.code==='rate_limited'){out.textContent='Too many requests just now. Try again in a minute.'}else if(!(e&&e.name==='AbortError')){out.textContent=(e&&e.text)||'Claude couldn\'t answer this time.'}}
+  finally{$('aiStop').hidden=true;$('aiBtn').disabled=false}
+});
+$('aiStop').addEventListener('click',()=>{if(ctl)ctl.abort()});
+
+$('story').value=SAMPLES[1];document.querySelector('[data-p="1"]').setAttribute('aria-pressed','true');
+render();
+}
+</script>
+</body></html>
